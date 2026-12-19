@@ -8,7 +8,7 @@ App web (PWA) que funciona en el celular y en el computador. Guarda todo en un a
 ## 1. Publicar la app en GitHub Pages (5 min)
 
 1. En GitHub (cuenta `appstudio-ag`) crea un repositorio nuevo, por ejemplo `finanzas`.
-2. Sube estos archivos: `index.html`, `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `README.md`.
+2. Sube (o reemplaza) estos archivos: `index.html`, `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `README.md`.
 3. Settings → Pages → *Deploy from a branch* → `main` / `(root)` → Save.
 4. Al minuto la app queda en: `https://appstudio-ag.github.io/finanzas/`
 
@@ -53,7 +53,10 @@ no el resto de tu Drive.
 
 ## Reglas para el Excel
 
-- Hojas: `Movimientos`, `Ingresos`, `Saldos`, `Cuentas`, `Categorias`, `Repartos`, `Config`.
+- Hojas: `Movimientos` (gastos), `Ingresos`, `Transferencias`, `Ajustes`, `Saldos`, `Cuentas`, `Categorias`, `Config`.
+- `Saldos` guarda los saldos que venían de tu Excel antiguo: son el punto de partida de cada cuenta. Desde ahí la app
+  calcula el saldo sola (ingresos suman, gastos restan, transferencias mueven, ajustes corrigen céntimos o intereses).
+- Las filas con `Origen = Histórico` ya están dentro de ese saldo de partida y no lo vuelven a mover.
 - Puedes abrirlo y corregir datos desde Excel o Drive, pero **no mientras añades gastos en la app**.
 - La app reescribe el archivo: **los formatos, gráficas o tablas dinámicas que añadas dentro de él se pierden**.
   Para tus propios análisis en Excel, crea otro libro que lea este con *Datos → Obtener datos* (Power Query).
