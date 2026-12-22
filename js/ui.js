@@ -5,10 +5,14 @@ const P={ // iconos, trazo 24x24
  add:'M12 5v14M5 12h14',list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',acc:'M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11M16 13.5h.01',dash:'M5 20v-6M12 20V5M19 20v-9',more:'M5 12h.01M12 12h.01M19 12h.01',
  find:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M16 16l4 4',prev:'M14 6l-6 6 6 6',next:'M10 6l6 6-6 6',up:'M7 17L17 7M9 7h8v8',swap:'M4 9h14l-4-4M20 15H6l4 4',
  ok:'M5 12.5l4.5 4.5L19 7.5',back:'M14 6l-6 6 6 6',cat:'M4 5h7v7H4zM13 12h7v7h-7zM13 5h7v4h-7zM4 15h7v4H4z',drv:'M9 4h6l6 11-3 5H6l-3-5zM9 4l6 11h6M3 15h12',
- set:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',lang:'M4 6h10M9 4v2c0 5-3 8-6 9M6 9c1 3 4 5 7 6M13 20l4-10 4 10M14.5 17h5',sync:'M20 11a8 8 0 0 0-14.6-4.5M4 13a8 8 0 0 0 14.6 4.5M5 3v4h4M19 21v-4h-4',
+ bud:'M4 19a9 9 0 1 1 16 0M12 14l4-5M12 14h.01',set:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',lang:'M4 6h10M9 4v2c0 5-3 8-6 9M6 9c1 3 4 5 7 6M13 20l4-10 4 10M14.5 17h5',sync:'M20 11a8 8 0 0 0-14.6-4.5M4 13a8 8 0 0 0 14.6 4.5M5 3v4h4M19 21v-4h-4',
  g0:'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',g1:'M4 9h16l-2 10H6zM8 9l3-5M16 9l-3-5',g2:'M6 4h12l-1 6a5 5 0 0 1-10 0zM12 15v5M8 20h8',g3:'M4 8h16v11H4zM9 8V5h6v3M9 8v11M15 8v11',g4:'M6 4h12v12H6zM6 11h12M9 16l-2 4M15 16l2 4',g5:'M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z',g6:'M3 19l6-10 4 6 3-4 5 8zM17 7h.01',g7:'M8 3h8v18H8zM11 18h2'};
 const ic=(k,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[k]||P.g7}"/></svg>`;
 const gi=g=>GROUPS.includes(g)?ic('g'+GROUPS.indexOf(g)):g==='Ahorro e inversión'?ic('up'):ic('swap');
+/* Color de cada grupo de categorías (punto delante de cada operación); ingresos, transferencias y reembolsos tienen el suyo */
+const gcol=g=>GROUPS.includes(g)?`var(--s${GROUPS.indexOf(g)+1})`:'var(--s9)';
+const dot=(c,x='')=>`<i class="dot ${x}" style="--c:${c}"></i>`;
+const DOT={ingreso:()=>dot('var(--good)'),trf:()=>dot('var(--ink)','ring'),reemb:()=>dot('var(--good)','ring'),ajuste:()=>dot('var(--dim)'),gasto:cat=>dot(gcol(catGroup(cat)))};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 function toast(msg){const e=$('#toast'),d=$('#dlg');(d.open?d:document.body).append(e);e.textContent=msg;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
@@ -66,7 +70,7 @@ function catSugHtml(q,all,noCreate){
   const ex=DATA.Categorias.find(c=>c.Categoria.toLowerCase()===q.toLowerCase());if(ex&&!all&&isActive(ex))return '';
   const list=DATA.Categorias.filter(c=>q?c.Categoria.toLowerCase().includes(q.toLowerCase()):isActive(c))
     .sort((a,b)=>isActive(b)-isActive(a)||(q?a.Categoria.toLowerCase().indexOf(q.toLowerCase())-b.Categoria.toLowerCase().indexOf(q.toLowerCase()):0)||a.Categoria.localeCompare(b.Categoria,'es')).slice(0,q?5:6);
-  return list.map(c=>`<button type="button" data-cs="${esc(c.Categoria)}" class="${ex===c?'on':''}"><span class="bl" style="--c:var(--act)">${gi(c.Grupo)}</span><span>${hl(c.Categoria,q)}${isActive(c)?'':` <small>${t('inactiva')}</small>`}</span></button>`).join('')
+  return list.map(c=>`<button type="button" data-cs="${esc(c.Categoria)}" class="${ex===c?'on':''}"><span class="bl" style="--c:${gcol(c.Grupo)}">${gi(c.Grupo)}</span><span>${hl(c.Categoria,q)}${isActive(c)?'':` <small>${t('inactiva')}</small>`}</span></button>`).join('')
     +(q&&!ex&&!noCreate?`<button type="button" class="mk" data-cn>${t('Crear «{n}»',{n:esc(q)})}</button>`:'');
 }
 /* Une un <input> de categoría con su caja de sugerencias. set(valor) se llama al cambiar. */
@@ -90,13 +94,12 @@ function resolveCat(name,cb){
 function newCat(n,cb){
   let g='';
   sheet(`<h2>${t('Nueva categoría')}</h2><div class="fl"><label for="nn">${t('Nombre')}</label><input id="nn" value="${esc(n)}"></div>
-  <div class="fl"><span class="lb">${t('Grupo')}</span><div class="sgs">${[...GROUPS,...NOGASTO].map(x=>`<button type="button" data-ng="${esc(x)}" aria-pressed="false"><span class="bl" style="--c:var(--act)">${gi(x)}</span>${t(x)}</button>`).join('')}</div></div>
-  <div class="fl"><label for="nb">${t('Presupuesto mensual')}</label><input id="nb" inputmode="decimal" placeholder="0 €"></div>${btns()}`);
+  <div class="fl"><span class="lb">${t('Grupo')}</span><div class="sgs">${[...GROUPS,...NOGASTO].map(x=>`<button type="button" data-ng="${esc(x)}" aria-pressed="false"><span class="bl" style="--c:${gcol(x)}">${gi(x)}</span>${t(x)}</button>`).join('')}</div></div>${btns()}`);
   $('#dlg').onclick=e=>{const b=e.target.closest('[data-ng]');if(b){g=b.dataset.ng;$$('[data-ng]').forEach(x=>x.setAttribute('aria-pressed',x===b))}
     if(e.target.closest('[data-ok]')){const k=$('#nn').value.trim();if(!k)return toast(t('Escribe el nombre'));if(!g)return toast(t('Elige un grupo'));
       const ex=DATA.Categorias.find(c=>c.Categoria.toLowerCase()===k.toLowerCase());
       if(ex){if(isActive(ex))return toast(t('Ya existe'));commit('Categorias','upd',{Categoria:ex.Categoria,Estado:'Activa'});closeSheet();cb(ex.Categoria);return}
-      commit('Categorias','add',{Categoria:k,Grupo:g,Presupuesto:r2(num($('#nb').value)),Estado:'Activa'});closeSheet();toast(t('Categoría creada'));cb(k)}};
+      commit('Categorias','add',{Categoria:k,Grupo:g,Presupuesto:0,Estado:'Activa'});closeSheet();toast(t('Categoría creada'));cb(k)}};
 }
 
 /* ===== Gráfica de líneas/barras para la comparación ===== */

@@ -1,7 +1,7 @@
 "use strict";
 /* Esquema de datos (= hojas de datos del Excel), constantes y migración de versiones antiguas. */
-const APP_VERSION='3';
-const DATA_VERSION=3;
+const APP_VERSION='4';
+const DATA_VERSION=4;
 const SCHEMA={
   Movimientos:{key:'ID',cols:['ID','Fecha','Mes','Cuenta','Valor','Divisa','Categoria','Detalles','Yo','Pareja','Reembolsable','Otros','Origen']},
   Ingresos:{key:'ID',cols:['ID','Fecha','Mes','Concepto','Valor','Divisa','Cuenta','Notas','Origen']},
@@ -11,8 +11,13 @@ const SCHEMA={
   // Codigo = identificador interno fijo; Nombre = el único nombre que se muestra (editable)
   Cuentas:{key:'Codigo',cols:['Codigo','Nombre','Banco','Tipo','Divisa','MiParte','Estado','Pagos','Patrimonio']},
   Categorias:{key:'Categoria',cols:['Categoria','Grupo','Presupuesto','Estado']},
-  // Una fila por mes de gastos cuya nota de gastos (reembolso) ya se cobró
-  Reembolsos:{key:'Mes',cols:['Mes','Estado','IngresoID','Fecha']},
+  // Nota de gastos: Mes = mes de los gastos adelantados (se cobra el mes siguiente). Estado Pagado / No pagado.
+  // Cuenta vacía = el dinero ya está dentro del saldo de partida (no mueve ninguna cuenta). IngresoID: solo en la v3.
+  Reembolsos:{key:'Mes',cols:['Mes','Estado','IngresoID','Fecha','Valor','Cuenta']},
+  // Panier repas: Mes = mes de los días trabajados (se cobra el mes siguiente). Al cobrarlo se crea un ingreso (IngresoID).
+  Panier:{key:'Mes',cols:['Mes','Dias','Tarifa','Estado','IngresoID','Fecha','Valor']},
+  // Logo elegido por el usuario para un banco (imagen pequeña en texto, data:image/…)
+  Logos:{key:'Banco',cols:['Banco','Imagen']},
   Config:{key:'Clave',cols:['Clave','Valor']}
 };
 const FILE_NAME='Finanzas_App.xlsx', FOLDER_NAME='Finanzas App';
@@ -21,13 +26,14 @@ const GROUPS=['Vivienda','Alimentación','Ocio y restaurantes','Viajes','Transpo
 const NOGASTO=['Ahorro e inversión','Reembolsable'];
 const ACC_TYPES=['Corriente','Ahorro'];          // 'Externa' solo existe en cuentas antiguas (sin saldo)
 const AJ_TIPOS=['Redondeo','Intereses','Rendimiento','Saldo inicial','Otro'];
-const NOTA_GASTOS='Nota de gastos';                // concepto del ingreso que crea el reembolso
+const PANIER='Panier repas';                       // concepto del ingreso que crea el panier
+const PANIER_DIA=18.1;                           // monto por día si no se ha cambiado en Ajustes
 
 function emptyData(){
-  return {Movimientos:[],Ingresos:[],Transferencias:[],Ajustes:[],Saldos:[],Reembolsos:[],
+  return {Movimientos:[],Ingresos:[],Transferencias:[],Ajustes:[],Saldos:[],Reembolsos:[],Panier:[],Logos:[],
     Cuentas:[{Codigo:'Principal',Nombre:'Principal',Banco:'',Tipo:'Corriente',Divisa:'EUR',MiParte:1,Estado:'Activa',Pagos:'Sí',Patrimonio:'Sí'}],
     Categorias:GROUPS.map(g=>({Categoria:g,Grupo:g,Presupuesto:0,Estado:'Activa'})),
-    Config:[{Clave:'nombre_yo',Valor:'Yo'},{Clave:'nombre_pareja',Valor:'Pareja'},{Clave:'nombre_reembolso',Valor:'Trabajo'},{Clave:'version',Valor:DATA_VERSION}]};
+    Config:[{Clave:'nombre_yo',Valor:'Yo'},{Clave:'nombre_pareja',Valor:'Pareja'},{Clave:'nombre_reembolso',Valor:'Trabajo'},{Clave:'panier_dia',Valor:PANIER_DIA},{Clave:'version',Valor:DATA_VERSION}]};
 }
 
 /* Banco probable de una cuenta antigua (se puede cambiar luego en Cuentas) */
@@ -48,6 +54,7 @@ function migrate(d){
   if(v>=DATA_VERSION)return false;
   if(v<2)migrateV2(d);
   if(v<3)migrateV3(d);
+  if(v<4)migrateV4(d);
   if(vrow)vrow.Valor=DATA_VERSION;else d.Config.push({Clave:'version',Valor:DATA_VERSION});
   return true;
 }
@@ -90,4 +97,12 @@ function migrateV3(d){ // v2 -> v3: un solo nombre, banco, tipos Corriente/Ahorr
     if(a.Codigo==='Trade - Joint'&&Math.abs(num(a.MiParte)-0.5)<.001)a.MiParte=0.3333; // la conjunta de Trade es 1/3 mía
   });
   d.Config=d.Config.filter(c=>c.Clave!=='tasa_cop_eur');
+}
+function migrateV4(d){ // v3 -> v4: la nota de gastos deja de ser un ingreso y pasa a ser un reembolso con su cuenta y su monto
+  d.Reembolsos.forEach(r=>{
+    const i=d.Ingresos.findIndex(x=>x.ID===r.IngresoID);if(i<0)return;
+    const g=d.Ingresos[i];Object.assign(r,{Estado:'Pagado',Valor:num(g.Valor),Cuenta:g.Cuenta||'',Fecha:g.Fecha||r.Fecha,IngresoID:''});
+    d.Ingresos.splice(i,1);                              // el saldo de la cuenta no cambia: ahora lo mueve el reembolso
+  });
+  if(!d.Config.some(c=>c.Clave==='panier_dia'))d.Config.push({Clave:'panier_dia',Valor:PANIER_DIA});
 }

@@ -95,9 +95,11 @@ function writeMonth(wb,m){
   xSection(ws,rr++,R,t('Resultado del mes'),3);
   [[t('Ingresos'),s.ing],[t('Gastos (mi parte)'),s.gasto],[t('Ahorro'),s.ahorro],[t('Saldo del mes'),s.balance]].forEach(([l,v],i)=>{
     xCell(ws,rr,R,l,{bold:true});ws.mergeCells(rr,R+1,rr,R+2);xCell(ws,rr,R+1,r2(v),{num:true,bold:i===3,color:i===3?(v>=0?XC.green:XC.red):undefined});rr++});
-  const re=reembInfo(m);
-  if(re){xCell(ws,rr,R,t('Nota de gastos de {m}',{m:mesNom(re.prev).toLowerCase()}),{bold:true});ws.mergeCells(rr,R+1,rr,R+2);
-    xCell(ws,rr,R+1,`${eur(re.v,2)} · ${re.paid?t('Pagado'):t('No pagado')}`,{color:re.paid?XC.green:XC.red});rr++}
+  // Panier repas (ingreso) y nota de gastos (reembolso) que se cobran este mes, con su estado
+  const pn=panierInfo(m),re=reembInfo(m),est={si:[t('Pagado'),XC.green],no:[t('No pagado'),XC.red],ver:[t('Por verificar'),XC.mute]};
+  const cob=(lab,v,st)=>{xCell(ws,rr,R,lab,{bold:true});ws.mergeCells(rr,R+1,rr,R+2);xCell(ws,rr,R+1,`${eur(v,2)} · ${est[st][0]}`,{color:est[st][1]});rr++};
+  if(pn.dias||pn.st==='si')cob(t('Panier repas de {m}',{m:mesNom(pn.prev).toLowerCase()}),pn.st==='si'?pn.rec:pn.v,pn.st);
+  if(re)cob(t('Nota de gastos de {m}',{m:mesNom(re.prev).toLowerCase()}),re.st==='si'?re.rec:re.v,re.st);
   const list=(title,heads,rows,fmt)=>{if(!rows.length)return;rr++;xSection(ws,rr++,R,title,3);xHeader(ws,rr++,R,heads);
     rows.forEach((x,i)=>{fmt(x).forEach((v,j)=>xCell(ws,rr,R+j,v,{num:j===1,cop:x.Divisa==='COP',fill:i%2?XC.zebra:undefined}));rr++})};
   list(t('Ingresos'),[t('Concepto'),t('Valor'),t('Cuenta')],DATA.Ingresos.filter(x=>x.Mes===m),x=>[x.Concepto,num(x.Valor),accName(x.Cuenta)]);

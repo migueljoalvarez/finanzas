@@ -27,8 +27,10 @@ function fillList(){
   const eurSum=(list,f)=>list.filter(x=>!isCOP(x)).reduce((s,x)=>s+f(x),0),copSum=(list,f)=>list.filter(isCOP).reduce((s,x)=>s+f(x),0);
   const copTxt=v=>v?` · <b>${cop(v)}</b>`:'';
   if(L.tipo==='ingresos'){
-    rows=DATA.Ingresos.filter(i=>inMes(i,L.mes)&&(!q||(i.Concepto+' '+accName(i.Cuenta)).toLowerCase().includes(q)));fn=incHtml;
+    rows=DATA.Ingresos.filter(i=>inMes(i,L.mes)&&(!q||(i.Concepto+' '+accName(i.Cuenta)).toLowerCase().includes(q)));fn=x=>x._ree?reebHtml(x):incHtml(x);
     $('#lSum').innerHTML=t('{n} ingresos',{n:rows.length})+`, <b>${eur(eurSum(rows,i=>num(i.Valor)),2)}</b>`+copTxt(copSum(rows,i=>num(i.Valor)));
+    // La nota de gastos cobrada también se ve aquí, pero no suma en los ingresos
+    rows=rows.concat(DATA.Reembolsos.filter(r=>r.Estado!=='No pagado'&&r.Cuenta&&r.Fecha&&String(r.Fecha).startsWith(L.mes)&&(!q||(t('Nota de gastos de {m}',{m:mesNom(r.Mes)})+' '+accName(r.Cuenta)).toLowerCase().includes(q))).map(r=>({...r,_ree:1})));
   }else if(L.tipo==='trf'){
     rows=DATA.Transferencias.filter(x=>inMes(x,L.mes)&&(!q||(accName(x.Desde)+' '+accName(x.Hacia)+' '+x.Notas).toLowerCase().includes(q)));fn=trfHtml;
     $('#lSum').innerHTML=t('{n} transferencias',{n:rows.length})+`, ${t('ahorro neto')} <b>${eur(rows.reduce((s,x)=>s+ahorroDe(x),0),2)}</b>`;

@@ -11,13 +11,13 @@ function renderAcc(){
   const banks=[...new Set(act.map(bankName))].sort((a,b)=>{const ca=act.filter(x=>bankName(x)===a).every(isCOP),cb=act.filter(x=>bankName(x)===b).every(isCOP);return ca-cb||(a===t('Sin banco'))-(b===t('Sin banco'))||a.localeCompare(b)});
   const accR=a=>{const b=balance(a.Codigo),mp=miParte(a);return `<button class="ac" data-acc="${esc(a.Codigo)}"><span class="tx"><b>${esc(a.Nombre)}</b>${mp<1&&hasBalance(a)?`<small>${t('tu parte')} ${money(r2(b*mp),a.Divisa)}</small>`:''}</span><span class="am ${b<0?'xs':''}">${hasBalance(a)?money(b,a.Divisa):''}</span></button>`};
   const bankS=bk=>{const list=act.filter(a=>bankName(a)===bk),eu=list.filter(inPatrimonio),g=x=>{const r=list.filter(a=>a.Tipo===x);return r.length?`<p class="ty">${typeName(x)}</p>${r.map(accR).join('')}`:''};
-    return `<section class="bk"><button class="bh" data-bank="${esc(bk)}"><h2>${esc(bk)}</h2><span>${eu.length?eur(eu.reduce((s,a)=>s+balance(a.Codigo)*miParte(a),0)):list.every(isCOP)?t('en pesos, aparte'):''}</span></button>${g('Corriente')}${g('Ahorro')}</section>`};
+    return `<section class="bk"><button class="bh" data-bank="${esc(bk)}">${bankLogo(bk)}<h2>${esc(bk)}</h2><span>${eu.length?eur(eu.reduce((s,a)=>s+balance(a.Codigo)*miParte(a),0)):list.every(isCOP)?t('en pesos, aparte'):''}</span></button>${g('Corriente')}${g('Ahorro')}</section>`};
   el.innerHTML=`<div class="hx"><p>${t('Patrimonio, tu parte')}</p><strong style="font-size:clamp(46px,13vw,64px)">${N('pt',P.tot,2)}</strong>
     <p class="ty">${t('Corriente')} ${eur(P.by.Corriente||0)} · ${t('Ahorro')} ${eur(P.by.Ahorro||0)}</p></div>
     ${banks.map(bankS).join('')}
     <button class="bt wide" data-newacc>${ic('add')}${t('Nueva cuenta')}</button>
     ${ina.length?`<button class="qt ct0" data-sha>${SHOW_INACT?t('Ocultar inactivas'):t('Ver inactivas ({n})',{n:ina.length})}</button>${SHOW_INACT?`<section class="bk">${ina.map(accR).join('')}</section>`:''}`:''}
-    <p class="ty">${t('Toca una cuenta para ver sus movimientos, cuadrar el saldo con tu banco o cambiar su nombre. Toca el nombre de un banco para renombrarlo.')}</p>`;
+    <p class="ty">${t('Toca una cuenta para ver sus movimientos, cuadrar el saldo con tu banco o cambiar su nombre. Toca el nombre de un banco para renombrarlo o cambiar su logo.')}</p>`;
   el.onclick=e=>{let b=e.target.closest('[data-acc]');if(b){ACC_OPEN=b.dataset.acc;renderAcc();scrollTo(0,0);return}
     if(b=e.target.closest('[data-bank]'))return bankEdit(b.dataset.bank);
     if(e.target.closest('[data-sha]')){SHOW_INACT=!SHOW_INACT;renderAcc();return}
@@ -29,11 +29,11 @@ function renderAccDetail(code){
   let run=b?num(b.Saldo):0;fl.forEach(x=>{run=r2(run+x.v);x.after=run});fl.reverse();
   let html='',mes='';
   fl.slice(0,300).forEach(x=>{if(x.mes!==mes){if(mes)html+='</section>';mes=x.mes;html+=`<section class="day"><h3>${mesLargo(mes)}</h3>`}
-    const attr=x.k==='gasto'?'data-mov':x.k==='ingreso'?'data-inc':x.k==='trf'?'data-trf':'data-aj';
-    html+=`<button class="it" ${attr}="${esc(x.id)}"><span class="tx"><b>${esc(x.t)}</b><small>${diaCorto(x.f)}${x.s&&x.k!=='ingreso'?' · '+esc(x.s):''}</small></span><span class="am ${x.v>0?'pos':''}">${signed(x.v,a.Divisa)}<small>${t('saldo')} ${money(x.after,a.Divisa)}</small></span></button>`});
+    const attr=x.k==='gasto'?'data-mov':x.k==='ingreso'?'data-inc':x.k==='trf'?'data-trf':x.k==='reemb'?'data-ree':'data-aj';
+    html+=`<button class="it" ${attr}="${esc(x.id)}">${x.k==='gasto'?DOT.gasto(x.s):DOT[x.k]()}<span class="tx"><b>${esc(x.t)}</b><small>${diaCorto(x.f)}${x.s&&x.k!=='ingreso'?' · '+esc(x.s):''}</small></span><span class="am ${x.v>0?'pos':''}">${signed(x.v,a.Divisa)}<small>${t('saldo')} ${money(x.after,a.Divisa)}</small></span></button>`});
   if(mes)html+='</section>';
   el.innerHTML=`<div class="sbh"><button data-back aria-label="${t('Volver')}">${ic('back')}</button><h1>${esc(a.Nombre)}</h1></div>
-    <div class="hx"><p>${esc(bankName(a))} · ${typeName(a.Tipo)}${isActive(a)?'':' · '+t('Inactiva')}</p><strong style="font-size:clamp(40px,12vw,58px)" class="${bal<0?'xs':''}">${money(bal,a.Divisa)}</strong>
+    <div class="hx"><p class="hb">${a.Banco?bankLogo(a.Banco):''}${esc(bankName(a))} · ${typeName(a.Tipo)}${isActive(a)?'':' · '+t('Inactiva')}</p><strong style="font-size:clamp(40px,12vw,58px)" class="${bal<0?'xs':''}">${money(bal,a.Divisa)}</strong>
     ${miParte(a)<1?`<p>${t('Tu parte ({p} %)',{p:Math.round(miParte(a)*100)})}: ${money(r2(bal*miParte(a)),a.Divisa)}</p>`:''}</div>
     <div class="fb" style="justify-content:flex-start"><button class="bt" data-adj>${t('Ajustar saldo')}</button><button class="bt gh" data-edit>${t('Editar cuenta')}</button></div>
     <p class="ty">${b?t('Saldo de partida: {v} (tu Excel, {m}). Todo lo que registras en la app a partir de ahí mueve este saldo.',{v:money(num(b.Saldo),a.Divisa),m:mesLargo(b.Mes)}):t('Esta cuenta no tenía saldo en tu Excel. Usa «Ajustar saldo» para fijar su saldo actual.')}</p>
@@ -43,7 +43,7 @@ function renderAccDetail(code){
   $('[data-edit]',el).onclick=()=>accForm(a);
   el.onclick=null;bindItems($('.list',el),renderAcc);
 }
-const accUsed=c=>DATA.Movimientos.some(m=>m.Cuenta===c)||DATA.Ingresos.some(m=>m.Cuenta===c)||DATA.Transferencias.some(x=>x.Desde===c||x.Hacia===c)||DATA.Ajustes.some(x=>x.Cuenta===c)||DATA.Saldos.some(x=>x.Cuenta===c);
+const accUsed=c=>DATA.Movimientos.some(m=>m.Cuenta===c)||DATA.Ingresos.some(m=>m.Cuenta===c)||DATA.Transferencias.some(x=>x.Desde===c||x.Hacia===c)||DATA.Reembolsos.some(x=>x.Cuenta===c)||DATA.Ajustes.some(x=>x.Cuenta===c)||DATA.Saldos.some(x=>x.Cuenta===c);
 /* Configuración de una cuenta (o cuenta nueva si a es null) */
 function accForm(a){
   const isNew=!a;a=a||{Codigo:'',Nombre:'',Banco:'',Tipo:'Corriente',Divisa:'EUR',MiParte:1,Estado:'Activa',Pagos:'Sí',Patrimonio:'Sí'};
@@ -72,9 +72,20 @@ function accForm(a){
     closeSheet();renderAcc();toast(isNew?t('Cuenta creada'):t('Cuenta actualizada'))},
     ()=>{if(confirm(t('¿Eliminar esta cuenta? (no tiene movimientos)'))){commit('Cuentas','del',{Codigo:a.Codigo});ACC_OPEN='';closeSheet();renderAcc()}});
 }
+/* Banco: nombre y logo (el logo elegido se guarda pequeño en la hoja Logos y se sincroniza) */
 function bankEdit(b){
   if(b===t('Sin banco'))return;
-  sheet(`<h2>${t('Nombre del banco')}</h2><div class="fl"><label for="bn">${t('Banco')}</label><input id="bn" value="${esc(b)}"></div>${btns()}`);
+  let img=customLogo(b);
+  sheet(`<div class="tpb"><h2>${esc(b)}</h2><button class="qt" data-x>${t('Cerrar')}</button></div>
+    <div class="lgr"><span id="bLg">${bankLogo(b,'xl')}</span><div><button type="button" class="bt gh" id="bPick">${t('Cambiar el logo')}</button><button type="button" class="qt" id="bOrig" ${img?'':'hidden'}>${t('Quitar mi imagen')}</button></div></div>
+    <div class="fl"><label for="bn">${t('Nombre del banco')}</label><input id="bn" value="${esc(b)}"></div>${btns()}`);
+  const show=()=>{$('#bLg').innerHTML=img?logoImg(img,'xl'):bankLogo(b,'xl',true);$('#bOrig').hidden=!img};
+  $('#bPick').onclick=()=>pickLogo(x=>{img=x;show()});
+  $('#bOrig').onclick=()=>{img='';show()};
   wireSheet(()=>{const n=$('#bn').value.trim();if(!n)return toast(t('Escribe un nombre'));
-    DATA.Cuentas.filter(a=>a.Banco===b).forEach(a=>commit('Cuentas','upd',{Codigo:a.Codigo,Banco:n}));closeSheet();renderAcc();toast(t('Banco renombrado'))});
+    const before=customLogo(b);
+    if(n!==b){DATA.Cuentas.filter(a=>a.Banco===b).forEach(a=>commit('Cuentas','upd',{Codigo:a.Codigo,Banco:n}));if(before)commit('Logos','del',{Banco:b})}
+    if(img&&(n!==b||img!==before))commit('Logos','upd',{Banco:n,Imagen:img});
+    else if(!img&&before&&n===b)commit('Logos','del',{Banco:b});
+    closeSheet();renderAcc();toast(t('Banco actualizado'))});
 }

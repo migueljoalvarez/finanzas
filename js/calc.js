@@ -12,6 +12,7 @@ function flowMap(){
     add(x.Desde,{f:x.Fecha,mes:x.Mes,v:-num(x.Valor),k:'trf',t:t('Hacia {c}',{c:accName(x.Hacia)}),s:x.Notas||t('Transferencia'),id:x.ID});
     add(x.Hacia,{f:x.Fecha,mes:x.Mes,v:x.ValorRecibido!==''&&x.ValorRecibido!=null?num(x.ValorRecibido):num(x.Valor),k:'trf',t:t('Desde {c}',{c:accName(x.Desde)}),s:x.Notas||t('Transferencia'),id:x.ID})});
   DATA.Ajustes.forEach(x=>add(x.Cuenta,{f:x.Fecha,mes:x.Mes,v:num(x.Valor),k:'ajuste',t:t('Ajuste')+' · '+t(x.Tipo||'Otro'),s:x.Notas||'',id:x.ID}));
+  DATA.Reembolsos.forEach(r=>{if(r.Estado!=='No pagado'&&r.Cuenta&&r.Fecha)add(r.Cuenta,{f:r.Fecha,mes:String(r.Fecha).slice(0,7),v:num(r.Valor),k:'reemb',t:t('Nota de gastos de {m}',{m:mesNom(r.Mes).toLowerCase()}),s:t('Reembolso'),id:r.Mes})});
   for(const c in M)M[c].sort((a,b)=>a.f.localeCompare(b.f));
   return _fl=M;
 }
@@ -65,23 +66,42 @@ function monthStats(m){
   s.balance=s.ing-s.gasto;s.sobra=s.balance-s.ahorro;return s;
 }
 /* Meses con datos (más el actual), del más reciente al más antiguo */
-function allMonths(){const s=new Set([today().slice(0,7)]);['Movimientos','Ingresos','Transferencias','Ajustes'].forEach(x=>DATA[x].forEach(r=>r.Mes&&s.add(String(r.Mes).slice(0,7))));return [...s].sort().reverse()}
+function allMonths(){const s=new Set([today().slice(0,7)]);['Movimientos','Ingresos','Transferencias','Ajustes'].forEach(x=>DATA[x].forEach(r=>r.Mes&&s.add(String(r.Mes).slice(0,7))));DATA.Reembolsos.forEach(r=>{if(r.Cuenta&&r.Fecha)s.add(String(r.Fecha).slice(0,7))});return [...s].sort().reverse()}
 
-/* ===== Notas de gastos (lo adelantado a la empresa se cobra el mes siguiente, hacia el 20) ===== */
-/* Último mes con ingresos del Excel antiguo: ahí las notas de gastos ya estaban apuntadas como ingreso (p. ej. «PR (M-1)») */
+/* ===== Lo que la empresa paga hacia el 20 del mes siguiente: panier repas (ingreso) y nota de gastos (reembolso) =====
+   En las dos funciones, m = mes en que se cobra; prev = mes al que corresponde (días trabajados / gastos adelantados).
+   st: 'si' pagado · 'no' no pagado · 'ver' por verificar (meses del Excel antiguo sin dato: la app no lo sabe). */
+/* Último mes con ingresos del Excel antiguo: hasta ahí, lo cobrado ya está dentro del saldo de partida */
 function lastHistMonth(){let h='';DATA.Ingresos.forEach(i=>{if(i.Origen==='Histórico'&&i.Mes>h)h=i.Mes});return h}
+const isHistMonth=m=>m<=lastHistMonth();
 function reembEsperado(mesGasto){return r2(DATA.Movimientos.filter(m=>m.Mes===mesGasto&&!isCOP(m)).reduce((a,m)=>a+num(m.Reembolsable),0))}
-/* Estado de la nota de gastos que se cobra en el mes m (corresponde a los gastos del mes anterior) */
 function reembInfo(m){
-  const prev=prevMonth(m),v=reembEsperado(prev);if(!(v>0))return null;
-  const row=DATA.Reembolsos.find(r=>r.Mes===prev);
-  const ing=row&&DATA.Ingresos.find(i=>i.ID===row.IngresoID);
-  const hist=!row&&m<=lastHistMonth();
-  return {prev,v,paid:!!row||hist,hist,row,ing};
+  const prev=prevMonth(m),v=reembEsperado(prev),row=DATA.Reembolsos.find(r=>r.Mes===prev),hist=isHistMonth(m);
+  if(!(v>0)&&!row)return null;
+  const st=row?(row.Estado==='No pagado'?'no':'si'):hist?'ver':'no';
+  return {m,prev,v,row,hist,st,rec:row&&row.Valor!==''&&row.Valor!=null?num(row.Valor):v};
 }
-/* Meses anteriores cuya nota de gastos sigue sin cobrar (para el aviso) */
-function reembPendientes(){
+const panierDia=()=>num(cfg('panier_dia'))||PANIER_DIA;
+/* Un ingreso llamado «PR (M-1)» o «Panier…» en el mes m cuenta como el panier cobrado, aunque se haya escrito a mano */
+const esPanier=i=>/^pr\b|panier/i.test(String(i.Concepto))&&!isCOP(i);
+function panierInfo(m){
+  const prev=prevMonth(m),row=DATA.Panier.find(r=>r.Mes===prev),hist=isHistMonth(m);
+  const own=row&&row.IngresoID?DATA.Ingresos.find(i=>i.ID===row.IngresoID):null;
+  const linked=new Set(DATA.Panier.map(r=>r.IngresoID).filter(Boolean));
+  const ing=own||DATA.Ingresos.find(i=>i.Mes===m&&esPanier(i)&&!linked.has(i.ID))||null;
+  const pagado=row&&row.Estado==='Pagado'&&(!row.IngresoID||own);
+  const st=pagado||ing?'si':row&&row.Estado==='No pagado'?'no':hist?'ver':'no';
+  let tar=st==='si'&&row&&num(row.Tarifa)?num(row.Tarifa):panierDia();
+  let dias=row&&row.Dias!==''&&row.Dias!=null?num(row.Dias):null;
+  // Ingreso escrito a mano: los días se deducen si el monto es un múltiplo exacto de la tarifa
+  if(dias==null&&ing)for(const k of [tar,PANIER_DIA]){const d=num(ing.Valor)/k;if(d<=31.001&&Math.abs(d-Math.round(d))<.001){dias=Math.round(d);tar=k;break}}
+  const v=r2((dias||0)*tar);
+  return {m,prev,row,hist,ing,own:!!own,st,tar,dias,v,rec:ing?num(ing.Valor):row&&num(row.Valor)?num(row.Valor):v,fecha:ing?(ing.Origen==='Histórico'?'':ing.Fecha):row?row.Fecha:''};
+}
+/* Meses anteriores al actual con algo sin cobrar (para el aviso) */
+function cobrosPendientes(){
   const cur=today().slice(0,7),out=[];
-  allMonths().forEach(m=>{if(m>=cur)return;const r=reembInfo(m);if(r&&!r.paid)out.push(m)});
+  allMonths().forEach(m=>{if(m>=cur)return;const r=reembInfo(m),p=panierInfo(m);
+    if(p.st==='no'&&p.v>0)out.push({m,k:'pan'});if(r&&r.st==='no')out.push({m,k:'nota'})});
   return out;
 }

@@ -1,4 +1,4 @@
-# Finanzas — app personal de gastos (versión 3)
+# Finanzas — app personal de gastos (versión 4)
 
 App web (PWA) que funciona en el celular y en el computador. Guarda todo en un archivo
 **Finanzas_App.xlsx** dentro de la carpeta **Finanzas App** de tu Google Drive.
@@ -8,7 +8,7 @@ App web (PWA) que funciona en el celular y en el computador. Guarda todo en un a
 ## 1. Publicar la app en GitHub Pages (5 min)
 
 1. En GitHub (cuenta `appstudio-ag`) crea un repositorio nuevo, por ejemplo `finanzas`.
-2. Sube (o reemplaza) **todo el contenido del zip**, con sus carpetas: `index.html`, `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `README.md`, `MAPA.md`, y las carpetas `css/`, `js/` y `lib/`.
+2. Sube (o reemplaza) **todo el contenido del zip**, con sus carpetas: `index.html`, `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `README.md`, `MAPA.md`, y las carpetas `css/`, `js/`, `lib/` y `logos/`.
    Desde la v3 el código está repartido en varios archivos: `MAPA.md` explica qué hace cada uno.
 3. Settings → Pages → *Deploy from a branch* → `main` / `(root)` → Save.
 4. Al minuto la app queda en: `https://appstudio-ag.github.io/finanzas/`
@@ -58,11 +58,11 @@ no el resto de tu Drive.
   categoría, detalles, reparto) y, a la derecha, el resultado del mes, los ingresos, las transferencias, el gasto por categoría
   frente al presupuesto y el saldo de cada cuenta al último día del mes.
 - Las hojas de datos de la app (`Movimientos`, `Ingresos`, `Transferencias`, `Ajustes`, `Saldos`, `Cuentas`, `Categorias`,
-  `Reembolsos`, `Config`) siguen dentro del archivo pero **ocultas**: son las que la app lee.
+  `Reembolsos`, `Panier`, `Logos`, `Config`) siguen dentro del archivo pero **ocultas**: son las que la app lee.
 - El Excel es **de consulta**: la app lo vuelve a generar entero en cada sincronización. Lo que escribas a mano en las pestañas
   de los meses o en el Resumen se pierde. Las hojas extra que añadas con otro nombre se conservan (solo los valores).
 - `Saldos` guarda los saldos que venían de tu Excel antiguo: son el punto de partida de cada cuenta. Desde ahí la app
   calcula el saldo sola (ingresos suman, gastos restan, transferencias mueven, ajustes corrigen céntimos o intereses).
 - Las filas con `Origen = Histórico` ya están dentro de ese saldo de partida y no lo vuelven a mover.
-- La primera vez que la v3 abre un Excel de la v2, lo convierte solo (nombre único por cuenta, banco, tipos Corriente/Ahorro,
+- La primera vez que la app abre un Excel de una versión anterior, lo convierte solo (nombre único por cuenta, banco, tipos Corriente/Ahorro,
   cuentas en pesos fuera del patrimonio) y lo vuelve a subir ordenado.

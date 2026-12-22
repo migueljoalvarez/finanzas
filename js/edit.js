@@ -1,14 +1,15 @@
 "use strict";
 /* Filas de movimientos (listas) y hojas para editar gastos, ingresos, transferencias y ajustes de saldo. */
 function itemHtml(m){
-  return `<button class="it" data-mov="${esc(m.ID)}"><span class="tx"><b>${esc(m.Detalles||m.Categoria)}</b><small>${esc(m.Categoria)} · ${esc(accName(m.Cuenta))}</small></span>
+  return `<button class="it" data-mov="${esc(m.ID)}">${DOT.gasto(m.Categoria)}<span class="tx"><b>${esc(m.Detalles||m.Categoria)}</b><small>${esc(m.Categoria)} · ${esc(accName(m.Cuenta))}</small></span>
    <span class="am">${money(num(m.Yo),m.Divisa)}${num(m.Yo)!==num(m.Valor)?`<small>${t('de {v}',{v:money(num(m.Valor),m.Divisa)})}</small>`:''}</span></button>`;
 }
-const incHtml=i=>`<button class="it" data-inc="${esc(i.ID)}"><span class="tx"><b>${esc(i.Concepto)}</b><small>${i.Cuenta?t('Depositado en {c}',{c:esc(accName(i.Cuenta))}):t('Sin cuenta')}</small></span><span class="am pos">+${money(num(i.Valor),i.Divisa)}</span></button>`;
-const trfHtml=x=>`<button class="it" data-trf="${esc(x.ID)}"><span class="tx"><b>${esc(accName(x.Desde)||'?')} → ${esc(accName(x.Hacia))}</b><small>${esc(x.Notas||t('Transferencia'))}</small></span><span class="am">${money(num(x.Valor),x.Divisa)}${x.ValorRecibido!==''&&x.ValorRecibido!=null?`<small>${money(num(x.ValorRecibido),x.DivisaRecibida)}</small>`:''}</span></button>`;
+const incHtml=i=>`<button class="it" data-inc="${esc(i.ID)}">${DOT.ingreso()}<span class="tx"><b>${esc(i.Concepto)}</b><small>${i.Cuenta?t('Depositado en {c}',{c:esc(accName(i.Cuenta))}):t('Sin cuenta')}</small></span><span class="am pos">+${money(num(i.Valor),i.Divisa)}</span></button>`;
+const trfHtml=x=>`<button class="it" data-trf="${esc(x.ID)}">${DOT.trf()}<span class="tx"><b>${esc(accName(x.Desde)||'?')} → ${esc(accName(x.Hacia))}</b><small>${esc(x.Notas||t('Transferencia'))}</small></span><span class="am">${money(num(x.Valor),x.Divisa)}${x.ValorRecibido!==''&&x.ValorRecibido!=null?`<small>${money(num(x.ValorRecibido),x.DivisaRecibida)}</small>`:''}</span></button>`;
+const reebHtml=r=>`<button class="it" data-ree="${esc(r.Mes)}">${DOT.reemb()}<span class="tx"><b>${t('Nota de gastos de {m}',{m:mesNom(r.Mes).toLowerCase()})}</b><small>${t('No es ingreso')} · ${esc(accName(r.Cuenta))}</small></span><span class="am pos">+${money(num(r.Valor),'EUR')}</span></button>`;
 function bindItems(root,after){
-  root.onclick=e=>{const b=e.target.closest('[data-mov],[data-inc],[data-trf],[data-aj]');if(!b)return;
-    if(b.dataset.mov)editMov(b.dataset.mov,after);else if(b.dataset.inc)editInc(b.dataset.inc,after);else if(b.dataset.trf)editTrf(b.dataset.trf,after);else editAjuste(b.dataset.aj,after)};
+  root.onclick=e=>{const b=e.target.closest('[data-mov],[data-inc],[data-trf],[data-aj],[data-ree]');if(!b)return;
+    if(b.dataset.mov)editMov(b.dataset.mov,after);else if(b.dataset.inc)editInc(b.dataset.inc,after);else if(b.dataset.trf)editTrf(b.dataset.trf,after);else if(b.dataset.ree)cobroDlg('nota',nextMonth(b.dataset.ree),after);else editAjuste(b.dataset.aj,after)};
 }
 const delBtn=()=>`<button class="bt rd" data-del>${t('Eliminar')}</button>`;
 function wireSheet(onOk,onDel){$('#dlg').onclick=e=>{if(e.target.closest('[data-x]'))closeSheet();else if(e.target.closest('[data-ok]'))onOk();else if(onDel&&e.target.closest('[data-del]'))onDel()}}
@@ -43,9 +44,9 @@ function editInc(id,after=render){
     <div class="fl"><label for="iA">${t('Depositado en')}</label>${accSel('iA',accs,i.Cuenta,t('— Sin cuenta —'))}</div>
     <div class="two"><div class="fl"><label for="iV">${t('Valor')}</label><input id="iV" inputmode="decimal" value="${i.Valor}"></div><div class="fl"><label for="iF">${t('Fecha')}</label><input type="date" id="iF" value="${esc(i.Fecha)}"></div></div>
     ${histNote(i)}${btns(delBtn())}`);
-  const rb=DATA.Reembolsos.find(r=>r.IngresoID===i.ID);
+  const pn=DATA.Panier.find(r=>r.IngresoID===i.ID);
   wireSheet(()=>{const f=$('#iF').value,a=$('#iA').value;commit('Ingresos','upd',{ID:i.ID,Concepto:$('#iC').value.trim(),Cuenta:a,Divisa:a?acc(a).Divisa:i.Divisa,Valor:r2(num($('#iV').value)),Fecha:f,Mes:f.slice(0,7)});closeSheet();after();toast(t('Actualizado ✓'))},
-    ()=>{if(confirm(t('¿Eliminar este ingreso?'))){commit('Ingresos','del',{ID:i.ID});if(rb)commit('Reembolsos','del',{Mes:rb.Mes});closeSheet();after()}});
+    ()=>{if(confirm(t('¿Eliminar este ingreso?'))){commit('Ingresos','del',{ID:i.ID});if(pn)commit('Panier','upd',{Mes:pn.Mes,Estado:'',IngresoID:'',Fecha:'',Valor:''});closeSheet();after()}});
 }
 function editTrf(id,after=render){
   const x=DATA.Transferencias.find(y=>y.ID===id);if(!x)return;

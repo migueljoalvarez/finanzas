@@ -1,6 +1,7 @@
-const C='finanzas-v3';
-const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','css/app.css?v=3','lib/xlsx.full.min.js','lib/exceljs.min.js',
- ...['i18n','util','schema','store','calc','excel','drive','ui','edit','view-add','view-list','view-acc','view-dash','view-more','app'].map(f=>`js/${f}.js?v=3`)];
+const C='finanzas-v4';
+const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','css/app.css?v=4','lib/xlsx.full.min.js','lib/exceljs.min.js',
+ ...['boursorama.png','yomoni.png','traderepublic.svg','revolut.svg','americanexpress.svg','bancolombia.svg','societegenerale.svg'].map(f=>'logos/'+f),
+ ...['i18n','util','schema','store','calc','excel','drive','ui','edit','logos','cobros','view-add','view-list','view-acc','view-dash','view-more','app'].map(f=>`js/${f}.js?v=4`)];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
