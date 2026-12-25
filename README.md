@@ -1,4 +1,4 @@
-# Finanzas — app personal de gastos (versión 4)
+# Finanzas — app personal de gastos (versión 5)
 
 App web (PWA) que funciona en el celular y en el computador. Guarda todo en un archivo
 **Finanzas_App.xlsx** dentro de la carpeta **Finanzas App** de tu Google Drive.
